@@ -1,0 +1,986 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vision Tracker Studio</title>
+    <!-- Google Fonts - Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #0f172a;
+            --bg-secondary: #1e293b;
+            --accent-color: #38bdf8;
+            --accent-hover: #0ea5e9;
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --border-color: #334155;
+            --success-color: #10b981;
+            --error-color: #ef4444;
+            --card-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3), 0 8px 10px -6px rgba(0, 0, 0, 0.3);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        body {
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            border-bottom: 1px solid var(--border-color);
+            padding: 1.5rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background-color: rgba(30, 41, 59, 0.5);
+            backdrop-filter: blur(12px);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        header h1 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            letter-spacing: -0.025em;
+            background: linear-gradient(135deg, #38bdf8 0%, #818cf8 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .container {
+            max-width: 1200px;
+            width: 100%;
+            margin: 2rem auto;
+            padding: 0 1.5rem;
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 0.5rem;
+            background-color: var(--bg-secondary);
+            padding: 0.25rem;
+            border-radius: 0.75rem;
+            border: 1px solid var(--border-color);
+            align-self: flex-start;
+        }
+
+        .tab-btn {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            padding: 0.75rem 1.5rem;
+            font-size: 0.95rem;
+            font-weight: 600;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .tab-btn.active {
+            background-color: var(--accent-color);
+            color: var(--bg-primary);
+        }
+
+        .tab-btn:hover:not(.active) {
+            color: var(--text-primary);
+            background-color: rgba(255, 255, 255, 0.05);
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: grid;
+            grid-template-columns: 1fr 350px;
+            gap: 2rem;
+        }
+
+        @media (max-width: 900px) {
+            .tab-content.active {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 1rem;
+            padding: 1.5rem;
+            box-shadow: var(--card-shadow);
+        }
+
+        .viewer-container {
+            position: relative;
+            background-color: #020617;
+            border-radius: 0.75rem;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 400px;
+            border: 1px solid var(--border-color);
+        }
+
+        video, canvas {
+            max-width: 100%;
+            max-height: 70vh;
+            object-fit: contain;
+        }
+
+        canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            margin: auto;
+            cursor: crosshair;
+        }
+
+        .control-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        h2 {
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        label {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        select, input[type="file"], button {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            background-color: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            border-radius: 0.5rem;
+            font-size: 0.95rem;
+            outline: none;
+            transition: all 0.2s ease;
+        }
+
+        select:focus, input[type="file"]:focus {
+            border-color: var(--accent-color);
+        }
+
+        button {
+            background-color: var(--accent-color);
+            color: var(--bg-primary);
+            font-weight: 600;
+            border: none;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background-color: var(--accent-hover);
+        }
+
+        button:disabled {
+            background-color: var(--border-color);
+            color: var(--text-secondary);
+            cursor: not-allowed;
+        }
+
+        button.secondary {
+            background-color: transparent;
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+        }
+
+        button.secondary:hover {
+            background-color: rgba(255, 255, 255, 0.05);
+        }
+
+        button.danger {
+            background-color: var(--error-color);
+            color: var(--text-primary);
+        }
+
+        button.danger:hover {
+            filter: brightness(0.9);
+        }
+
+        .button-group {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            border-radius: 2rem;
+            font-size: 0.85rem;
+            font-weight: 600;
+            background-color: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-color);
+            align-self: flex-start;
+        }
+
+        .status-badge.active {
+            background-color: rgba(16, 185, 129, 0.1);
+            border-color: var(--success-color);
+            color: var(--success-color);
+        }
+
+        .status-badge.warning {
+            background-color: rgba(239, 68, 68, 0.1);
+            border-color: var(--error-color);
+            color: var(--error-color);
+        }
+
+        .dropzone {
+            border: 2px dashed var(--border-color);
+            border-radius: 0.75rem;
+            padding: 2.5rem 1.5rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            background-color: rgba(255, 255, 255, 0.01);
+        }
+
+        .dropzone:hover {
+            border-color: var(--accent-color);
+            background-color: rgba(56, 189, 248, 0.02);
+        }
+
+        .dropzone p {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            margin-top: 0.5rem;
+        }
+
+        .progress-container {
+            display: none;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .progress-bar-bg {
+            background-color: var(--bg-primary);
+            height: 8px;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            background-color: var(--accent-color);
+            width: 0%;
+            height: 100%;
+            border-radius: 4px;
+            transition: width 0.3s ease;
+        }
+
+        #fpsCounter {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            font-family: monospace;
+            text-align: right;
+            margin-top: 0.5rem;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1><span>🎯</span> Vision Tracker Studio</h1>
+        <div id="connectionStatus" class="status-badge active">Connected</div>
+    </header>
+
+    <div class="container">
+        <!-- Tab Navigation -->
+        <div class="tabs">
+            <button class="tab-btn active" onclick="switchTab('webcam')">Live Webcam</button>
+            <button class="tab-btn" onclick="switchTab('video')">Video Processing</button>
+        </div>
+
+        <!-- WEBCAM TAB CONTENT -->
+        <div id="webcamContent" class="tab-content active">
+            <div class="card">
+                <div class="viewer-container">
+                    <video id="webcamVideo" autoplay playsinline muted class="hidden"></video>
+                    <canvas id="webcamCanvas"></canvas>
+                    <div id="webcamPlaceholder" style="color: var(--text-secondary); text-align: center;">
+                        <p style="font-size: 1.2rem; margin-bottom: 0.5rem;">Webcam not started</p>
+                        <p style="font-size: 0.9rem;">Click "Start Camera" in the controls panel to begin.</p>
+                    </div>
+                </div>
+                <div id="fpsCounter" class="hidden">FPS: <span id="fpsValue">0</span></div>
+            </div>
+
+            <div class="control-panel">
+                <div class="card">
+                    <h2>Webcam Controls</h2>
+                    <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 1.25rem;">
+                        Start the camera, click-and-drag on the viewport to select an object, then click start tracking.
+                    </p>
+
+                    <div style="display: flex; flex-direction: column; gap: 1rem;">
+                        <div class="form-group">
+                            <label for="webcamTrackerType">Tracker Algorithm</label>
+                            <select id="webcamTrackerType">
+                                <option value="CSRT">CSRT (Slow, Accurate)</option>
+                                <option value="KCF">KCF (Fast, Moderate)</option>
+                                <option value="MIL">MIL (Robust to occlusion)</option>
+                            </select>
+                        </div>
+
+                        <button id="btnStartCamera" onclick="startWebcam()">Start Camera</button>
+                        
+                        <div class="button-group">
+                            <button id="btnInitTracker" onclick="initWebcamTracker()" disabled class="hidden">Track Selection</button>
+                            <button id="btnResetWebcam" onclick="resetWebcam()" class="secondary hidden">Reset</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card" id="webcamInstructions">
+                    <h2>Instructions</h2>
+                    <ul style="font-size: 0.85rem; color: var(--text-secondary); padding-left: 1.2rem; line-height: 1.5;">
+                        <li>Allow browser webcam access.</li>
+                        <li>Click and drag on the live video to create a bounding box.</li>
+                        <li>Press the "Track Selection" button to initialize tracking.</li>
+                        <li>To select a new target, click "Reset" and draw a new box.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- VIDEO UPLOAD TAB CONTENT -->
+        <div id="videoContent" class="tab-content">
+            <div class="card">
+                <div class="viewer-container" id="videoViewerContainer">
+                    <canvas id="videoCanvas" class="hidden"></canvas>
+                    <video id="processedVideoPlayer" controls class="hidden"></video>
+                    
+                    <div id="uploadPlaceholder" class="dropzone" onclick="document.getElementById('videoFileInput').click()">
+                        <span style="font-size: 2.5rem;">📁</span>
+                        <p style="font-weight: 600; margin-top: 1rem;">Click to upload video</p>
+                        <p>MP4, AVI, or MOV files are supported</p>
+                    </div>
+                    <input type="file" id="videoFileInput" accept="video/*" class="hidden" onchange="handleVideoUpload(this.files[0])">
+                </div>
+            </div>
+
+            <div class="control-panel">
+                <div class="card">
+                    <h2>Video Controls</h2>
+                    <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 1.25rem;">
+                        Upload a video, draw a bounding box on the first frame to specify the target, and process it on the server.
+                    </p>
+
+                    <div style="display: flex; flex-direction: column; gap: 1rem;">
+                        <div class="form-group">
+                            <label for="videoTrackerType">Tracker Algorithm</label>
+                            <select id="videoTrackerType">
+                                <option value="CSRT">CSRT (Slow, Accurate)</option>
+                                <option value="KCF">KCF (Fast, Moderate)</option>
+                                <option value="MIL">MIL (Robust)</option>
+                            </select>
+                        </div>
+
+                        <button id="btnProcessVideo" onclick="startVideoTracking()" disabled>Start Tracking</button>
+                        <button id="btnResetVideo" onclick="resetVideoUpload()" class="secondary hidden">Upload New Video</button>
+
+                        <div class="progress-container" id="videoProgressContainer">
+                            <label id="videoProgressLabel">Uploading...</label>
+                            <div class="progress-bar-bg">
+                                <div class="progress-bar" id="videoProgressBar"></div>
+                            </div>
+                        </div>
+
+                        <a id="btnDownloadVideo" href="#" download class="hidden" style="text-decoration: none;">
+                            <button style="background-color: var(--success-color); color: white;">Download Tracked Video</button>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Tab switching
+        function switchTab(tab) {
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+
+            if (tab === 'webcam') {
+                document.querySelector('.tab-btn[onclick="switchTab(\'webcam\')"]').classList.add('active');
+                document.getElementById('webcamContent').classList.add('active');
+                stopVideoTrackingPolling();
+            } else {
+                document.querySelector('.tab-btn[onclick="switchTab(\'video\')"]').classList.add('active');
+                document.getElementById('videoContent').classList.add('active');
+                // Stop webcam if switching tabs
+                stopWebcam();
+            }
+        }
+
+        // --- WEBCAM TRACKING CODE ---
+        const webcamVideo = document.getElementById('webcamVideo');
+        const webcamCanvas = document.getElementById('webcamCanvas');
+        const webcamCtx = webcamCanvas.getContext('2d');
+        const btnStartCamera = document.getElementById('btnStartCamera');
+        const btnInitTracker = document.getElementById('btnInitTracker');
+        const btnResetWebcam = document.getElementById('btnResetWebcam');
+        const webcamPlaceholder = document.getElementById('webcamPlaceholder');
+        const fpsCounter = document.getElementById('fpsCounter');
+        const fpsValue = document.getElementById('fpsValue');
+
+        let webcamStream = null;
+        let webcamActive = false;
+        let webcamTracking = false;
+        let trackingSessionId = null;
+        let trackerRequestPending = false;
+        let animationFrameId = null;
+
+        // Bounding box drawing state
+        let isDrawing = false;
+        let startX = 0, startY = 0;
+        let currentX = 0, currentY = 0;
+        let selectedBBox = null; // [x, y, w, h] on display size
+
+        // FPS metrics
+        let lastFrameTime = performance.now();
+        let fpsList = [];
+
+        webcamCanvas.addEventListener('mousedown', startDrawing);
+        webcamCanvas.addEventListener('mousemove', draw);
+        webcamCanvas.addEventListener('mouseup', stopDrawing);
+        webcamCanvas.addEventListener('mouseleave', stopDrawing);
+
+        // Touch event handlers for mobile devices
+        webcamCanvas.addEventListener('touchstart', (e) => {
+            if (e.touches.length === 1) {
+                const touch = e.touches[0];
+                const rect = webcamCanvas.getBoundingClientRect();
+                startX = touch.clientX - rect.left;
+                startY = touch.clientY - rect.top;
+                isDrawing = true;
+            }
+        });
+        webcamCanvas.addEventListener('touchmove', (e) => {
+            if (isDrawing && e.touches.length === 1) {
+                const touch = e.touches[0];
+                const rect = webcamCanvas.getBoundingClientRect();
+                currentX = touch.clientX - rect.left;
+                currentY = touch.clientY - rect.top;
+            }
+        });
+        webcamCanvas.addEventListener('touchend', () => { isDrawing = false; finishDrawing(); });
+
+        async function startWebcam() {
+            try {
+                webcamStream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { width: 640, height: 480, facingMode: 'user' } 
+                });
+                webcamVideo.srcObject = webcamStream;
+                await webcamVideo.play();
+                
+                // Set canvas dimension matching video track aspect ratio
+                webcamCanvas.width = webcamVideo.videoWidth;
+                webcamCanvas.height = webcamVideo.videoHeight;
+                
+                webcamPlaceholder.classList.add('hidden');
+                webcamVideo.classList.remove('hidden');
+                btnStartCamera.classList.add('hidden');
+                btnInitTracker.classList.remove('hidden');
+                btnResetWebcam.classList.remove('hidden');
+                fpsCounter.classList.remove('hidden');
+                
+                webcamActive = true;
+                webcamLoop();
+            } catch (err) {
+                console.error("Error accessing webcam: ", err);
+                alert("Could not access your webcam. Please check permissions.");
+            }
+        }
+
+        function stopWebcam() {
+            webcamActive = false;
+            webcamTracking = false;
+            trackingSessionId = null;
+            selectedBBox = null;
+            btnInitTracker.disabled = true;
+            btnInitTracker.textContent = 'Track Selection';
+
+            if (animationFrameId) {
+                cancelAnimationFrame(animationFrameId);
+                animationFrameId = null;
+            }
+
+            if (webcamStream) {
+                webcamStream.getTracks().forEach(track => track.stop());
+                webcamStream = null;
+            }
+
+            webcamVideo.srcObject = null;
+            webcamVideo.classList.add('hidden');
+            webcamPlaceholder.classList.remove('hidden');
+            btnStartCamera.classList.remove('hidden');
+            btnInitTracker.classList.add('hidden');
+            btnResetWebcam.classList.add('hidden');
+            fpsCounter.classList.add('hidden');
+            
+            // Clear canvas
+            webcamCtx.clearRect(0, 0, webcamCanvas.width, webcamCanvas.height);
+        }
+
+        function resetWebcam() {
+            webcamTracking = false;
+            trackingSessionId = null;
+            selectedBBox = null;
+            btnInitTracker.disabled = true;
+            btnInitTracker.textContent = 'Track Selection';
+            btnInitTracker.classList.remove('hidden');
+        }
+
+        function startDrawing(e) {
+            if (!webcamActive || webcamTracking) return;
+            const rect = webcamCanvas.getBoundingClientRect();
+            // Translate client window position to canvas internal resolution
+            startX = (e.clientX - rect.left) * (webcamCanvas.width / rect.width);
+            startY = (e.clientY - rect.top) * (webcamCanvas.height / rect.height);
+            isDrawing = true;
+        }
+
+        function draw(e) {
+            if (!isDrawing) return;
+            const rect = webcamCanvas.getBoundingClientRect();
+            currentX = (e.clientX - rect.left) * (webcamCanvas.width / rect.width);
+            currentY = (e.clientY - rect.top) * (webcamCanvas.height / rect.height);
+        }
+
+        function stopDrawing() {
+            if (!isDrawing) return;
+            isDrawing = false;
+            finishDrawing();
+        }
+
+        function finishDrawing() {
+            const w = currentX - startX;
+            const h = currentY - startY;
+            if (Math.abs(w) > 10 && Math.abs(h) > 10) {
+                // Keep dimensions positive
+                selectedBBox = [
+                    Math.min(startX, currentX),
+                    Math.min(startY, currentY),
+                    Math.abs(w),
+                    Math.abs(h)
+                ];
+                btnInitTracker.disabled = false;
+            } else {
+                selectedBBox = null;
+                btnInitTracker.disabled = true;
+            }
+        }
+
+        async function initWebcamTracker() {
+            if (!selectedBBox || webcamTracking) return;
+
+            // Capture the current video frame as JPEG base64 string
+            const tempCanvas = document.createElement('canvas');
+            tempCanvas.width = webcamCanvas.width;
+            tempCanvas.height = webcamCanvas.height;
+            const tempCtx = tempCanvas.getContext('2d');
+            tempCtx.drawImage(webcamVideo, 0, 0, tempCanvas.width, tempCanvas.height);
+            const imageB64 = tempCanvas.toDataURL('image/jpeg', 0.85);
+
+            btnInitTracker.disabled = true;
+            btnInitTracker.textContent = 'Initializing...';
+
+            try {
+                const response = await fetch('/api/webcam/init', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        tracker_type: document.getElementById('webcamTrackerType').value,
+                        bbox: selectedBBox,
+                        image: imageB64
+                    })
+                });
+
+                const result = await response.json();
+                if (response.ok && result.session_id) {
+                    trackingSessionId = result.session_id;
+                    webcamTracking = true;
+                    btnInitTracker.classList.add('hidden');
+                } else {
+                    alert("Initialization error: " + (result.error || "Unknown error"));
+                    resetWebcam();
+                }
+            } catch (err) {
+                console.error("Initialization request failed: ", err);
+                alert("Failed to initialize tracker on the server.");
+                resetWebcam();
+            }
+        }
+
+        function webcamLoop() {
+            if (!webcamActive) return;
+
+            // 1. Draw raw video frame onto the canvas
+            webcamCtx.drawImage(webcamVideo, 0, 0, webcamCanvas.width, webcamCanvas.height);
+
+            // Calculate FPS
+            const now = performance.now();
+            const delta = now - lastFrameTime;
+            lastFrameTime = now;
+            const fps = Math.round(1000 / delta);
+            fpsList.push(fps);
+            if (fpsList.length > 30) fpsList.shift();
+            const avgFps = Math.round(fpsList.reduce((a, b) => a + b, 0) / fpsList.length);
+            fpsValue.textContent = avgFps;
+
+            // 2. Process tracking frames (using the throttled request pattern)
+            if (webcamTracking && trackingSessionId && !trackerRequestPending) {
+                trackerRequestPending = true;
+                
+                // Grab the frame as base64 JPEG
+                const tempCanvas = document.createElement('canvas');
+                // Downscale a bit if image size is large to speed up network transit (e.g. max 640 width)
+                const downScale = webcamCanvas.width > 640 ? 0.75 : 1.0;
+                tempCanvas.width = webcamCanvas.width * downScale;
+                tempCanvas.height = webcamCanvas.height * downScale;
+                const tempCtx = tempCanvas.getContext('2d');
+                tempCtx.drawImage(webcamVideo, 0, 0, tempCanvas.width, tempCanvas.height);
+                const imageB64 = tempCanvas.toDataURL('image/jpeg', 0.8);
+
+                // Send to backend
+                fetch('/api/webcam/track', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        session_id: trackingSessionId,
+                        image: imageB64
+                    })
+                })
+                .then(res => res.json())
+                .then(data => {
+                    trackerRequestPending = false;
+                    if (data.success && data.bbox) {
+                        // Rescale coordinates back if downscaled
+                        selectedBBox = [
+                            data.bbox[0] / downScale,
+                            data.bbox[1] / downScale,
+                            data.bbox[2] / downScale,
+                            data.bbox[3] / downScale
+                        ];
+                    } else if (data.success === false) {
+                        selectedBBox = null; // lost
+                    }
+                })
+                .catch(err => {
+                    console.error("Tracking request failed: ", err);
+                    trackerRequestPending = false;
+                });
+            }
+
+            // 3. Draw bounding boxes
+            if (isDrawing) {
+                // Drawing temporary selection box
+                webcamCtx.strokeStyle = '#38bdf8';
+                webcamCtx.lineWidth = 3;
+                webcamCtx.strokeRect(startX, startY, currentX - startX, currentY - startY);
+            } else if (selectedBBox) {
+                // Drawing active tracking box
+                webcamCtx.strokeStyle = webcamTracking ? '#10b981' : '#f59e0b';
+                webcamCtx.lineWidth = 4;
+                webcamCtx.strokeRect(selectedBBox[0], selectedBBox[1], selectedBBox[2], selectedBBox[3]);
+                
+                if (webcamTracking) {
+                    webcamCtx.fillStyle = '#10b981';
+                    webcamCtx.font = '14px Inter';
+                    webcamCtx.fillText("TRACKING", selectedBBox[0], selectedBBox[1] - 8);
+                } else {
+                    webcamCtx.fillStyle = '#f59e0b';
+                    webcamCtx.font = '14px Inter';
+                    webcamCtx.fillText("READY", selectedBBox[0], selectedBBox[1] - 8);
+                }
+            } else if (webcamTracking && !selectedBBox) {
+                webcamCtx.fillStyle = '#ef4444';
+                webcamCtx.font = '20px Inter';
+                webcamCtx.fillText("LOST TARGET", 30, 50);
+            }
+
+            animationFrameId = requestAnimationFrame(webcamLoop);
+        }
+
+
+        // --- VIDEO UPLOAD & PROCESSING CODE ---
+        const videoCanvas = document.getElementById('videoCanvas');
+        const videoCtx = videoCanvas.getContext('2d');
+        const processedVideoPlayer = document.getElementById('processedVideoPlayer');
+        const uploadPlaceholder = document.getElementById('uploadPlaceholder');
+        const btnProcessVideo = document.getElementById('btnProcessVideo');
+        const btnResetVideo = document.getElementById('btnResetVideo');
+        const btnDownloadVideo = document.getElementById('btnDownloadVideo');
+        const videoProgressContainer = document.getElementById('videoProgressContainer');
+        const videoProgressBar = document.getElementById('videoProgressBar');
+        const videoProgressLabel = document.getElementById('videoProgressLabel');
+
+        let uploadedVideoId = null;
+        let firstFrameImg = null;
+        let videoScaleWidth = 0;
+        let videoScaleHeight = 0;
+        let videoBBox = null;
+        let isDrawingVideo = false;
+        let vStartX = 0, vStartY = 0;
+        let vCurrentX = 0, vCurrentY = 0;
+        let pollingIntervalId = null;
+
+        videoCanvas.addEventListener('mousedown', startDrawingVideo);
+        videoCanvas.addEventListener('mousemove', drawVideo);
+        videoCanvas.addEventListener('mouseup', stopDrawingVideo);
+        videoCanvas.addEventListener('mouseleave', stopDrawingVideo);
+
+        function showUploadProgress(percent, text) {
+            videoProgressContainer.style.display = 'flex';
+            videoProgressBar.style.width = percent + '%';
+            videoProgressLabel.textContent = text;
+        }
+
+        function hideUploadProgress() {
+            videoProgressContainer.style.display = 'none';
+        }
+
+        async function handleVideoUpload(file) {
+            if (!file) return;
+
+            showUploadProgress(10, 'Uploading video to server...');
+            uploadPlaceholder.classList.add('hidden');
+
+            const formData = new FormData();
+            formData.append('video', file);
+
+            try {
+                // Post request to upload
+                const response = await fetch('/api/video/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+                if (response.ok && result.video_id) {
+                    uploadedVideoId = result.video_id;
+                    showUploadProgress(100, 'Loading first frame...');
+
+                    // Load the first frame
+                    firstFrameImg = new Image();
+                    firstFrameImg.onload = function() {
+                        hideUploadProgress();
+                        
+                        // Set Canvas display dimensions matching raw video aspect ratio
+                        videoCanvas.width = result.width;
+                        videoCanvas.height = result.height;
+                        videoCanvas.classList.remove('hidden');
+                        btnResetVideo.classList.remove('hidden');
+                        
+                        // Render frame
+                        drawVideoFrame();
+                    };
+                    firstFrameImg.src = result.first_frame_url;
+                } else {
+                    alert("Upload failed: " + (result.error || "Unknown error"));
+                    resetVideoUpload();
+                }
+            } catch (err) {
+                console.error("Upload error: ", err);
+                alert("Failed to upload video to the server.");
+                resetVideoUpload();
+            }
+        }
+
+        function drawVideoFrame() {
+            if (!firstFrameImg) return;
+            videoCtx.clearRect(0, 0, videoCanvas.width, videoCanvas.height);
+            videoCtx.drawImage(firstFrameImg, 0, 0, videoCanvas.width, videoCanvas.height);
+
+            // Draw bounding boxes
+            if (isDrawingVideo) {
+                videoCtx.strokeStyle = '#38bdf8';
+                videoCtx.lineWidth = 3;
+                videoCtx.strokeRect(vStartX, vStartY, vCurrentX - vStartX, vCurrentY - vStartY);
+            } else if (videoBBox) {
+                videoCtx.strokeStyle = '#f59e0b';
+                videoCtx.lineWidth = 4;
+                videoCtx.strokeRect(videoBBox[0], videoBBox[1], videoBBox[2], videoBBox[3]);
+                videoCtx.fillStyle = '#f59e0b';
+                videoCtx.font = '16px Inter';
+                videoCtx.fillText("TARGET", videoBBox[0], videoBBox[1] - 8);
+            }
+        }
+
+        function startDrawingVideo(e) {
+            if (!firstFrameImg) return;
+            const rect = videoCanvas.getBoundingClientRect();
+            vStartX = (e.clientX - rect.left) * (videoCanvas.width / rect.width);
+            vStartY = (e.clientY - rect.top) * (videoCanvas.height / rect.height);
+            isDrawingVideo = true;
+        }
+
+        function drawVideo(e) {
+            if (!isDrawingVideo) return;
+            const rect = videoCanvas.getBoundingClientRect();
+            vCurrentX = (e.clientX - rect.left) * (videoCanvas.width / rect.width);
+            vCurrentY = (e.clientY - rect.top) * (videoCanvas.height / rect.height);
+            drawVideoFrame();
+        }
+
+        function stopDrawingVideo() {
+            if (!isDrawingVideo) return;
+            isDrawingVideo = false;
+            
+            const w = vCurrentX - vStartX;
+            const h = vCurrentY - vStartY;
+            if (Math.abs(w) > 10 && Math.abs(h) > 10) {
+                videoBBox = [
+                    Math.min(vStartX, vCurrentX),
+                    Math.min(vStartY, vCurrentY),
+                    Math.abs(w),
+                    Math.abs(h)
+                ];
+                btnProcessVideo.disabled = false;
+            } else {
+                videoBBox = null;
+                btnProcessVideo.disabled = true;
+            }
+            drawVideoFrame();
+        }
+
+        async function startVideoTracking() {
+            if (!uploadedVideoId || !videoBBox) return;
+
+            btnProcessVideo.disabled = true;
+            videoCanvas.classList.add('hidden');
+            showUploadProgress(0, 'Initializing background tracking on server...');
+
+            try {
+                const response = await fetch('/api/video/track', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        video_id: uploadedVideoId,
+                        tracker_type: document.getElementById('videoTrackerType').value,
+                        bbox: videoBBox
+                    })
+                });
+
+                const result = await response.json();
+                if (response.ok && result.task_id) {
+                    // Poll for task status
+                    pollVideoStatus(result.task_id);
+                } else {
+                    alert("Tracking failed: " + (result.error || "Unknown error"));
+                    resetVideoUpload();
+                }
+            } catch (err) {
+                console.error("Tracking submission failed: ", err);
+                alert("Failed to connect to the video processing API.");
+                resetVideoUpload();
+            }
+        }
+
+        function pollVideoStatus(taskId) {
+            stopVideoTrackingPolling();
+            
+            pollingIntervalId = setInterval(async () => {
+                try {
+                    const response = await fetch(`/api/video/status/${taskId}`);
+                    const data = await response.json();
+                    
+                    if (response.ok) {
+                        if (data.status === 'processing') {
+                            showUploadProgress(data.progress, `Processing video frames (${data.progress}%)...`);
+                        } else if (data.status === 'completed') {
+                            stopVideoTrackingPolling();
+                            hideUploadProgress();
+                            
+                            // Show playable result video
+                            processedVideoPlayer.src = data.output_url;
+                            processedVideoPlayer.classList.remove('hidden');
+                            
+                            // Enable download button
+                            btnDownloadVideo.href = data.output_url;
+                            btnDownloadVideo.classList.remove('hidden');
+                            
+                            btnProcessVideo.classList.add('hidden');
+                        } else if (data.status === 'failed') {
+                            stopVideoTrackingPolling();
+                            hideUploadProgress();
+                            alert("Video tracking failed on server: " + (data.error || "Unknown error"));
+                            resetVideoUpload();
+                        }
+                    }
+                } catch (err) {
+                    console.error("Failed to query task status: ", err);
+                }
+            }, 1000);
+        }
+
+        function stopVideoTrackingPolling() {
+            if (pollingIntervalId) {
+                clearInterval(pollingIntervalId);
+                pollingIntervalId = null;
+            }
+        }
+
+        function resetVideoUpload() {
+            stopVideoTrackingPolling();
+            uploadedVideoId = null;
+            firstFrameImg = null;
+            videoBBox = null;
+            btnProcessVideo.disabled = true;
+            btnProcessVideo.classList.remove('hidden');
+            
+            videoCanvas.classList.add('hidden');
+            processedVideoPlayer.classList.add('hidden');
+            processedVideoPlayer.src = '';
+            btnDownloadVideo.classList.add('hidden');
+            btnResetVideo.classList.add('hidden');
+            uploadPlaceholder.classList.remove('hidden');
+            document.getElementById('videoFileInput').value = '';
+            
+            hideUploadProgress();
+        }
+    </script>
+</body>
+</html>
